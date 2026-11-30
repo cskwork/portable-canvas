@@ -1,5 +1,5 @@
 :root {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Arial, Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: #292d27;
   background: #f7f5ee;
   font-synthesis: none;
@@ -9,6 +9,8 @@
 }
 body {
   margin: 0;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 button,
 input,
@@ -43,20 +45,21 @@ header {
   background: #f7f5ee;
 }
 .brand {
+  min-height: 44px;
   font-family: Georgia, serif;
-  font-size: 25px;
+  font-size: 1.5625rem;
   color: inherit;
   text-decoration: none;
 }
 .tag,
 .eyebrow {
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
   font-weight: bold;
   color: #747969;
 }
 .tag {
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 #menu {
   display: none;
@@ -66,7 +69,7 @@ aside {
   top: 84px;
   left: 0;
   width: 256px;
-  min-height: calc(100vh - 84px);
+  min-height: calc(100dvh - 84px);
   padding: 40px 24px;
   background: #eeeee5;
   border-right: 1px solid #dcdcd0;
@@ -82,7 +85,7 @@ aside button,
   color: #353b30;
   padding: 10px 8px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .nav {
   gap: 15px;
@@ -94,7 +97,7 @@ aside button,
   color: #2e3829;
 }
 .nav span {
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 aside section {
   border-top: 1px solid #d6d9cb;
@@ -102,7 +105,7 @@ aside section {
   padding-top: 24px;
 }
 aside p {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #737767;
   line-height: 1.7;
 }
@@ -127,7 +130,7 @@ details {
   margin-top: 25px;
   border-top: 1px solid #d6d9cb;
   padding-top: 18px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 summary {
   cursor: pointer;
@@ -159,20 +162,20 @@ article {
 h1 {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: normal;
-  font-size: clamp(42px, 5.3vw, 76px);
+  font-size: clamp(2.625rem, 5.3vw, 4.75rem);
   line-height: 1.06;
   letter-spacing: -0.03em;
   margin: 28px 0;
 }
 .intro {
   font-family: Georgia, serif;
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.55;
   color: #575e50;
   max-width: 550px;
 }
 .byline {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #575e50;
   margin: 30px 0;
   display: flex;
@@ -180,7 +183,7 @@ h1 {
   gap: 15px;
 }
 .byline span {
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
 }
 .rule {
@@ -190,18 +193,18 @@ h1 {
 }
 h2 {
   font-family: Georgia, serif;
-  font-size: 27px;
+  font-size: 1.6875rem;
   font-weight: normal;
   margin-top: 38px;
 }
 article > p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.9;
   color: #575e50;
 }
 blockquote {
   font-family: Georgia, serif;
-  font-size: 29px;
+  font-size: 1.8125rem;
   line-height: 1.45;
   margin: 38px 0;
   padding: 0 28px;
@@ -214,20 +217,20 @@ blockquote {
   margin: 35px 0;
 }
 .practice span {
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
   color: #575e50;
 }
 .practice p {
   font-family: Georgia, serif;
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.5;
   margin-bottom: 0;
 }
 .end {
   border-top: 1px solid #d6d9cd;
   padding: 24px 0;
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
   display: flex;
   justify-content: space-between;
@@ -238,7 +241,7 @@ blockquote {
   color: #ad492d;
 }
 #notice {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #ad492d;
   margin-bottom: 20px;
 }
@@ -258,7 +261,7 @@ blockquote {
   max-width: 900px;
 }
 #address label {
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 #address div {
   display: flex;
@@ -281,28 +284,31 @@ blockquote {
   padding: 10px;
 }
 .limitation {
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.7;
   color: #575e50;
 }
 #original {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
   color: #a14228;
 }
 iframe {
   display: block;
   width: 100%;
-  height: 65vh;
+  height: 65dvh;
   border: 1px solid #d2d7c9;
   margin-top: 20px;
   background: white;
 }
 #recents button {
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 #recents {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #747969;
   margin-top: 12px;
 }
@@ -335,16 +341,16 @@ iframe {
     padding: 38px 25px 160px;
   }
   .brand {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   h1 {
     letter-spacing: -0.03em;
   }
   .intro {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   blockquote {
-    font-size: 24px;
+    font-size: 1.5rem;
     padding-left: 20px;
   }
   #address div {
@@ -359,6 +365,16 @@ iframe {
     transition: background 0.15s;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 aside p,
 aside button,
@@ -366,11 +382,11 @@ aside button,
 #recents,
 #recents button,
 details {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #59614f;
 }
 aside .eyebrow {
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0.04em;
   color: #59614f;
 }

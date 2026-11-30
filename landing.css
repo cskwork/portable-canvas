@@ -26,7 +26,18 @@ body {
   overflow-x: hidden;
   word-break: keep-all;
   overflow-wrap: break-word;
+  font-size: 1rem;
   line-height: 1.7;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
 img {
   display: block;
@@ -71,7 +82,7 @@ button:focus-visible {
   gap: 10px;
   min-height: 44px;
   font-family: Georgia, serif;
-  font-size: 23px;
+  font-size: 1.4375rem;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -84,7 +95,7 @@ button:focus-visible {
   align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-decoration: none;
   border-radius: 8px;
 }
@@ -100,7 +111,7 @@ main > section {
 }
 .eyebrow {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--muted);
@@ -115,12 +126,12 @@ h1,
 }
 .section-title {
   margin: 0 0 36px;
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: clamp(1.875rem, 1rem + 2.8vw, 2.875rem);
   line-height: 1.22;
 }
 h3 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.45;
 }
 p {
@@ -143,7 +154,7 @@ code {
   min-height: 52px;
   padding: 0 24px;
   border-radius: 999px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 600;
   text-decoration: none;
   transition: transform 0.15s ease, background 0.15s ease;
@@ -174,7 +185,7 @@ code {
 }
 h1 {
   margin: 0;
-  font-size: clamp(40px, 5.6vw, 72px);
+  font-size: clamp(2.5rem, 1.25rem + 4vw, 4.5rem);
   line-height: 1.16;
 }
 h1 mark {
@@ -208,7 +219,7 @@ h1 mark {
 .lead {
   max-width: 34em;
   margin-bottom: 32px;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.8;
   color: var(--muted);
 }
@@ -219,7 +230,7 @@ h1 mark {
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .facts li::before {
@@ -260,7 +271,7 @@ h1 mark {
 .hero-visual figcaption {
   margin-top: 16px;
   text-align: right;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -270,7 +281,7 @@ h1 mark {
 }
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 24px;
   margin: 0;
   padding: 0;
@@ -338,7 +349,7 @@ h1 mark {
   border: 1px solid #e4eeee;
   border-radius: 14px;
   box-shadow: 0 5px 24px #4a858d26;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-style: normal;
 }
 .slider {
@@ -392,12 +403,13 @@ h1 mark {
 .num {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 1.75rem;
+  height: 1.75rem;
   margin-right: 6px;
   border: 1px solid var(--ink);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   vertical-align: 1px;
 }
@@ -475,6 +487,9 @@ h1 mark {
   padding-left: 24px;
   border-left: 1px solid var(--line);
 }
+.ledger h3 {
+  font-variant-numeric: tabular-nums;
+}
 .ledger p {
   color: var(--muted);
 }
@@ -513,13 +528,14 @@ h1 mark {
   position: absolute;
   left: 0;
   top: 2px;
-  width: 26px;
-  height: 26px;
+  width: 1.75rem;
+  height: 1.75rem;
   display: grid;
   place-items: center;
   border: 1px solid #b7bba8;
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
@@ -546,7 +562,14 @@ main > .embed {
   color: var(--paper);
 }
 .embed .small {
-  font-size: 15px;
+  font-size: 0.9375rem;
+}
+.embed-copy a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  vertical-align: middle;
 }
 .embed a:focus-visible,
 .embed button:focus-visible {
@@ -564,7 +587,7 @@ main > .embed {
   justify-content: space-between;
   padding: 6px 6px 6px 18px;
   border-bottom: 1px solid #454b3e;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #b9bdae;
 }
 #copy {
@@ -575,7 +598,7 @@ main > .embed {
   background: transparent;
   color: var(--paper);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 #copy:hover {
@@ -585,14 +608,17 @@ main > .embed {
   margin: 0;
   padding: 20px 18px;
   overflow-x: auto;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.75;
   color: #f1efe4;
+}
+.code pre code {
+  font-size: 0.9375rem;
 }
 .copy-status {
   min-height: 1.5em;
   padding: 0 18px 12px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: #d3d6c8;
 }
 
@@ -602,11 +628,11 @@ main > .embed {
 }
 .honest h2 {
   margin: 0 0 14px;
-  font-size: clamp(24px, 3vw, 30px);
+  font-size: clamp(1.5rem, 1rem + 1.4vw, 1.875rem);
 }
 .honest p {
   color: var(--muted);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .closing {
   text-align: center;
@@ -614,7 +640,7 @@ main > .embed {
 }
 .closing h2 {
   margin: 0 0 28px;
-  font-size: clamp(30px, 4.4vw, 50px);
+  font-size: clamp(1.875rem, 1rem + 3vw, 3.125rem);
   line-height: 1.25;
 }
 .closing .actions {
@@ -627,7 +653,7 @@ main > .embed {
   gap: 8px 24px;
   padding: 28px clamp(20px, 5vw, 56px);
   border-top: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -647,7 +673,6 @@ main > .embed {
     right: 2%;
     width: 30%;
   }
-  .steps,
   .ledger {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -668,10 +693,10 @@ main > .embed {
     display: none;
   }
   .brand {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .lead {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .button {
     width: 100%;

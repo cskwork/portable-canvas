@@ -8,7 +8,7 @@ import {
   strokeWidth,
 } from "./model.js";
 import { DrawingStore } from "./storage.js";
-import { markup, labels } from "./ui.js";
+import { createUI, labels } from "./ui.js";
 export function mount(options = {}) {
   return new PortableCanvas(options);
 }
@@ -46,7 +46,7 @@ export class PortableCanvas {
       "position:fixed;inset:0;pointer-events:none;z-index:2147483000";
     target.append(this.host);
     this.root = this.host.attachShadow({ mode: "open" });
-    this.root.innerHTML = markup();
+    this.root.append(createUI());
     this.settings.tools = toolSettings(this.settings.tools, this.settings);
     this.panel = this.root.querySelector(".panel");
     for (const control of this.root.querySelectorAll("[aria-label]")) {
