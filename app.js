@@ -1,150 +1,288 @@
 import { mount } from "./src/widget.js";
 import { safeAddress } from "./src/model.js";
-const $ = (s) => document.querySelector(s),
-  notice = (text) => ($("#notice").textContent = text);
+import { downloadBackup, downloadBlob } from "./src/download.js";
+import { SavedList } from "./demo/saved-list.js";
+import {
+  frameProblem,
+  pageFromHash,
+  pageFromKey,
+  pageHash,
+  pageStorageKey,
+  readableAddress,
+} from "./demo/pages.js";
+
+const MB = 1024 * 1024;
+const PAPER = "#fffdf7";
+const $ = (selector) => document.querySelector(selector);
+
+const FRAME_MESSAGES = {
+  loading: "웹사이트를 여는 중입니다.",
+  offline:
+    "인터넷에 연결되어 있지 않아 웹사이트를 열 수 없습니다. 연결한 뒤 다시 열어 주세요. 저장된 그림은 그대로 있습니다.",
+  insecure:
+    "http 주소는 이 페이지 안에서 열 수 없습니다. 같은 주소를 https로 입력하거나 새 탭에서 여세요.",
+};
+
+let noticeAction = null;
+let current = pageFromHash(location.hash);
 const canvas = mount({
-  key: "demo:reading",
-  onStatus: (status) => {
-    if (status === "Saved locally") recents();
+  key: pageStorageKey(current),
+  mode: current.page === "web" ? "viewport" : "document",
+  onStatus: (_text, { state }) => {
+    if (state === "saved") saved.schedule();
+    if (noticeAction && !isAvailable(noticeAction)) hideNotice();
   },
 });
 window.portableCanvas = canvas;
-let current = "reading",
-  webURL = "https://example.com/";
-async function recents() {
-  try {
-    const rows = (await canvas.store.recents()).filter(
-      (row) =>
-        row.key === "demo:reading" ||
-        row.key === "demo:blank" ||
-        row.key.startsWith("web:"),
-    );
-    const box = $("#recents");
-    box.replaceChildren();
-    for (const row of rows) {
-      const b = document.createElement("button");
-      b.textContent = row.key.replace("demo:", "").replace("web:", "");
-      b.title = row.key;
-      b.onclick = () =>
-        row.key.startsWith("web:")
-          ? navigateWeb(row.key.slice(4))
-          : selectPage(row.key.replace("demo:", ""));
-      box.append(b);
-    }
-    if (!rows.length) box.textContent = "Your pages will appear here.";
-  } catch (e) {
-    notice(e.message);
-  }
+
+const saved = new SavedList({
+  list: $("#recents"),
+  usage: $("#usage"),
+  more: $("#more"),
+  canvas,
+  onOpen: openPage,
+  onDelete: deletePage,
+  onError: () => notify("저장된 그림 목록을 불러오지 못했습니다."),
+});
+
+// --- Notices ----------------------------------------------------------------
+
+const isAvailable = (action) => action.isAvailable?.() ?? true;
+
+function notify(text, action) {
+  const toast = $("#toast");
+  if (action && !isAvailable(action)) action = null;
+  noticeAction = action;
+  $("#toast-text").textContent = text;
+  $("#toast-action").hidden = !action;
+  $("#toast-action").textContent = action?.label ?? "";
+  $("#toast-action").onclick = () => {
+    hideNotice();
+    action?.run();
+  };
+  // Reopening puts the notice above whatever joined the top layer since.
+  if (toast.matches(":popover-open")) toast.hidePopover();
+  toast.showPopover();
 }
-async function selectPage(page) {
-  if (!["reading", "blank", "web"].includes(page)) return;
-  const key = page === "web" ? `web:${webURL}` : `demo:${page}`;
-  if (!(await canvas.setPage(key))) {
-    notice(
-      "Page switch stopped so your unsaved drawing stays available. Export it, then retry saving.",
-    );
+function hideNotice() {
+  noticeAction = null;
+  if ($("#toast").matches(":popover-open")) $("#toast").hidePopover();
+}
+/** Undo for the clear or import just made, until the drawing changes again. */
+function undoReplacement() {
+  const { strokes } = canvas;
+  const { length } = strokes;
+  return {
+    label: "되돌리기",
+    isAvailable: () => canvas.strokes === strokes && strokes.length === length,
+    run: () => canvas.undo(),
+  };
+}
+function closeMenu() {
+  if ($("#sidebar").matches(":popover-open")) $("#sidebar").hidePopover();
+}
+
+// --- Pages ------------------------------------------------------------------
+
+function showPage(target) {
+  current = target;
+  canvas.mode = target.page === "web" ? "viewport" : "document";
+  document.body.dataset.page = target.page;
+  for (const id of ["reading", "blank", "web"])
+    $("#" + id).hidden = id !== target.page;
+  for (const button of document.querySelectorAll("[data-page]")) {
+    if (button.dataset.page === target.page)
+      button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  history.replaceState(null, "", location.pathname + location.search + pageHash(target));
+  if (target.page === "web") openWebsite(target.url);
+  window.scrollTo(0, 0);
+  canvas.render();
+}
+async function openPage(target) {
+  closeMenu();
+  hideNotice();
+  const busy = canvas.loading;
+  if (!(await canvas.setPage(pageStorageKey(target)))) {
+    if (busy) notify("그림을 여는 중입니다. 잠시 뒤 다시 눌러 주세요.");
+    else if (canvas.statusReason === "conflict")
+      notify(
+        "다른 창에서 이 그림을 먼저 바꿔서 페이지를 옮기지 않았습니다. ‘다른 창의 그림 열기’를 누른 뒤 다시 옮겨 주세요. 지금 그림을 보관하려면 먼저 백업을 내려받아 주세요.",
+      );
+    else if (canvas.isDirty)
+      notify(
+        "그림이 저장되지 않아 페이지를 옮기지 않았습니다. 저장을 다시 시도하거나 백업을 내려받아 주세요.",
+      );
+    else
+      notify(
+        "저장된 그림을 열지 못해 페이지를 옮기지 않았습니다. 잠시 뒤 다시 시도해 주세요.",
+      );
     return;
   }
   canvas.toggle(false);
-  canvas.mode = page === "web" ? "viewport" : "document";
-  current = page;
-  for (const id of ["reading", "blank", "web"])
-    $("#" + id).hidden = id !== page;
-  document
-    .querySelectorAll("[data-page]")
-    .forEach((b) => b.classList.toggle("active", b.dataset.page === page));
-  $("#sidebar").classList.remove("open");
-  $("#menu").setAttribute("aria-expanded", "false");
-  window.scrollTo(0, 0);
-  canvas.render();
-  notice("");
-  await recents();
+  showPage(target);
+  await saved.refresh();
 }
-async function navigateWeb(raw) {
+async function deletePage(row, title) {
   try {
-    const url = safeAddress(raw);
-    const previous = webURL;
-    webURL = url;
-    await selectPage("web");
-    if (canvas.key !== `web:${url}`) {
-      webURL = previous;
-      return;
-    }
-    $("#url").value = url;
-    $("#original").href = url;
-    $("iframe").src = url;
-  } catch (e) {
-    notice(e.message);
+    const { strokes } = await canvas.store.peek(row.key);
+    await canvas.store.remove(row.key);
+    await saved.refresh();
+    notify(`‘${title}’ 그림을 삭제했습니다.`, {
+      label: "되돌리기",
+      run: async () => {
+        try {
+          await canvas.store.save(row.key, strokes, 0, canvas.settings);
+        } catch {
+          notify("삭제한 그림을 되돌리지 못했습니다.");
+        }
+        await saved.refresh();
+      },
+    });
+  } catch {
+    notify("그림을 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
   }
 }
-for (const b of document.querySelectorAll("[data-page]"))
-  b.onclick = () =>
-    b.dataset.page === "web" ? navigateWeb(webURL) : selectPage(b.dataset.page);
-$("#menu").onclick = () => {
-  $("#sidebar").classList.toggle("open");
-  $("#menu").setAttribute(
-    "aria-expanded",
-    String($("#sidebar").classList.contains("open")),
-  );
-};
-$("#address").onsubmit = (e) => {
-  e.preventDefault();
-  navigateWeb($("#url").value);
-};
-$("#export").onclick = () => {
-  const blob = new Blob([JSON.stringify(canvas.export())], {
-    type: "application/json",
+
+// --- Website frame ----------------------------------------------------------
+
+function setFrameState(state) {
+  $("#web").dataset.frame = state;
+  $("#frame-message").textContent = FRAME_MESSAGES[state] ?? "";
+}
+/** A new element loads without a history entry, so Back leaves the demo
+ * instead of returning the frame to a site the ink does not belong to. It also
+ * returns from links followed inside the frame, which its src does not show. */
+function replaceFrame(url) {
+  const frame = $("iframe").cloneNode(false);
+  frame.removeAttribute("src");
+  if (url) {
+    frame.src = url;
+    // A failed load also ends here, with the browser's own error page.
+    frame.onload = () => setFrameState(navigator.onLine ? "ready" : "offline");
+  }
+  $("iframe").replaceWith(frame);
+}
+function openWebsite(url) {
+  $("#url").value = readableAddress(url);
+  showAddressError("");
+  $("#original").href = url;
+  const problem = frameProblem(url, {
+    secure: location.protocol === "https:",
+    online: navigator.onLine,
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "portable-canvas-drawing.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-$("#import").onchange = async (e) => {
+  setFrameState(problem ?? "loading");
+  if (problem) replaceFrame("");
+  else replaceFrame(url);
+}
+function showAddressError(text) {
+  $("#url").setAttribute("aria-invalid", String(Boolean(text)));
+  $("#url-error").textContent = text;
+}
+$("#address").onsubmit = (event) => {
+  event.preventDefault();
   try {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 50 * 1024 * 1024) throw new Error("Backup exceeds 50 MB.");
-    if (
-      canvas.strokes.length &&
-      !confirm(
-        "Replace this drawing with the imported drawing? Export first if you want to keep it.",
-      )
-    )
-      return;
-    const ok = await canvas.import(JSON.parse(await file.text()));
-    notice(
-      ok
-        ? "Drawing imported and saved."
-        : "Imported drawing is in memory but could not be saved. Export before leaving.",
+    openPage({ page: "web", url: safeAddress($("#url").value) });
+  } catch {
+    showAddressError(
+      "주소를 확인해 주세요. http나 https로 시작하고 아이디와 비밀번호가 없는 주소만 열 수 있습니다.",
     );
-    await recents();
-  } catch (err) {
-    notice(`Import failed: ${err.message}`);
-  } finally {
-    e.target.value = "";
+    $("#url").focus();
   }
+};
+
+// --- Files ------------------------------------------------------------------
+
+async function saveImage() {
+  closeMenu();
+  try {
+    const image = await canvas.toImage({ background: PAPER });
+    if (!image)
+      return notify("아직 그린 내용이 없습니다. 펜을 켜고 먼저 그려 보세요.");
+    downloadBlob(image, "portable-canvas-drawing.png");
+    notify("그린 내용만 PNG 이미지로 저장했습니다.");
+  } catch {
+    notify("이미지를 만들지 못했습니다. 백업을 내려받아 그림을 보관해 주세요.");
+  }
+}
+async function importBackup(file) {
+  if (file.size > 50 * MB)
+    return notify("백업 파일이 50 MB보다 커서 가져올 수 없습니다.");
+  let ok, undo;
+  try {
+    const backup = JSON.parse(await file.text());
+    const saving = canvas.import(backup);
+    undo = undoReplacement(); // Before waiting, while nothing else has changed.
+    ok = await saving;
+  } catch {
+    return notify(
+      "이 파일은 가져올 수 없습니다. Portable Canvas에서 내려받은 JSON 백업인지 확인해 주세요. 지금 그림은 바뀌지 않았습니다.",
+    );
+  }
+  notify(
+    ok
+      ? "백업을 가져왔습니다. 이전 그림은 되돌릴 수 있습니다."
+      : "가져온 그림을 저장하지 못했습니다. 이 화면을 닫기 전에 백업을 내려받아 주세요.",
+    undo,
+  );
+}
+$("#export").onclick = () => {
+  closeMenu();
+  downloadBackup(canvas.export());
+};
+$("#import").onchange = async (event) => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  closeMenu();
+  if (file) await importBackup(file);
 };
 $("#clear").onclick = () => {
-  if (
-    confirm("Clear this drawing? This cannot be undone. Other pages will stay.")
-  )
-    canvas.clear();
+  closeMenu();
+  if (!canvas.strokes.length) return notify("지울 그림이 없습니다.");
+  canvas.clear();
+  notify("이 페이지의 그림을 모두 지웠습니다.", undoReplacement());
 };
-$("#settings").onclick = () => {
-  try {
-    canvas.setRetention(
-      Number($("#maxPages").value),
-      Number($("#budget").value) * 1024 * 1024,
+$("#limits").onsubmit = (event) => {
+  event.preventDefault();
+  canvas.setRetention(
+    Number($("#maxPages").value),
+    Number($("#budget").value) * MB,
+  );
+  saved.refresh();
+  notify("보관 한도를 바꿨습니다. 다음에 그림을 저장할 때부터 적용합니다.");
+};
+
+// --- Start ------------------------------------------------------------------
+
+for (const button of document.querySelectorAll("[data-page]"))
+  button.onclick = () => {
+    const { page } = button.dataset;
+    if (page === current.page) return closeMenu();
+    openPage(
+      page === "web"
+        ? (lastWebsite() ?? pageFromHash("#web"))
+        : { page },
     );
-    notice("Limits updated. They apply on the next changed drawing save.");
-  } catch (e) {
-    notice(e.message);
-  }
-};
+  };
+for (const button of document.querySelectorAll("[data-draw]"))
+  button.onclick = () => canvas.toggle(true);
+for (const button of document.querySelectorAll("[data-save-image]"))
+  button.onclick = saveImage;
+$("#toast-close").onclick = hideNotice;
+window.addEventListener("online", () => {
+  // A website that is already open keeps its place.
+  if (current.page === "web" && $("#web").dataset.frame === "offline")
+    openWebsite(current.url);
+});
+
+function lastWebsite() {
+  const url = $("#original").getAttribute("href");
+  return url ? pageFromKey(`web:${url}`) : null;
+}
+
 $("#maxPages").value = canvas.settings.maxPages;
-$("#budget").value = canvas.settings.maxBytes / 1024 / 1024;
+$("#budget").value = Math.round(canvas.settings.maxBytes / MB) || 1;
+showPage(current);
 await canvas.ready;
-await recents();
+await saved.refresh();

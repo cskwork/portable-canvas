@@ -9,6 +9,17 @@
       content="Portable Canvas는 웹 페이지 위에 얹는 작은 드로잉 레이어입니다. Apple Pencil, Android 스타일러스, 손가락, 마우스로 쓰고, 이 브라우저에 자동 저장합니다. 계정, 클라우드, 런타임 의존성이 없습니다."
     />
     <meta name="theme-color" content="#f7f5ee" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Portable Canvas" />
+    <meta
+      property="og:description"
+      content="읽던 웹 페이지 위에 바로 쓰는 펜. 그린 내용은 이 브라우저에 자동으로 저장합니다."
+    />
+    <meta property="og:url" content="https://portable-canvas.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://portable-canvas.vercel.app/assets/demo-fountain-settings-desktop.png"
+    />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="landing.css" />
   </head>
@@ -77,7 +88,7 @@
               src="assets/demo-fountain-settings-desktop.png"
               width="1500"
               height="900"
-              alt="데모 화면. 글 제목 아래에 손으로 그은 밑줄이 있고, 화면 아래 흰색 도구 막대에서 만년필이 노란 표시로 선택되어 있으며, 그 위 설정 창에 두께, 압력 민감도, 불투명도, 색상이 보입니다."
+              alt="데모 화면. 글 제목에 형광펜 표시와 손으로 그은 밑줄이 있고, 화면 아래 흰색 도구 막대에서 만년필이 노란 표시로 선택되어 있으며, 그 위 설정 창에 두께, 압력 민감도, 불투명도, 색상이 보입니다."
             />
           </div>
           <div class="shot shot-phone">
@@ -186,8 +197,14 @@
             </div>
           </dl>
           <p class="note">
-            <strong>펜 입력만</strong>을 켜면 스타일러스로만 그리고 손가락과
-            마우스 입력은 그리지 않습니다. 기본값은 모든 입력 허용입니다.
+            <strong>펜 입력만</strong>을 켜면 스타일러스로만 그리고, 손가락
+            하나로는 페이지를 스크롤합니다. 기본값은 모든 입력 허용이고, 이때는
+            두 손가락으로 스크롤합니다.
+          </p>
+          <p class="note">
+            <strong>직선으로 긋기</strong>를 켜거나 Shift 키를 누르면 밑줄이
+            반듯해집니다. ⌘Z나 Ctrl+Z로 실행을 취소할 수 있고, 모두 지운
+            그림도 페이지를 떠나기 전에는 되돌릴 수 있습니다.
           </p>
         </div>
         <figure class="phone">
@@ -196,7 +213,7 @@
             width="390"
             height="844"
             loading="lazy"
-            alt="휴대폰 너비의 데모. 만년필 설정 창에 두께 13px, 압력 민감도 20%, 불투명도 100%, 파란색이 선택된 원형 팔레트, 펜 입력만 버튼이 보입니다."
+            alt="휴대폰 너비의 데모. 만년필 설정 창에 두께, 압력 민감도, 불투명도, 파란색이 선택된 원형 팔레트, 직선으로 긋기와 펜 입력만 버튼이 보입니다."
           />
         </figure>
       </section>
@@ -211,7 +228,7 @@
             <h3>획을 마치고 약 0.4초 뒤</h3>
             <p>
               IndexedDB에 저장합니다. 그리는 중에도 5초마다 중간 저장합니다.
-              “Saved locally”는 저장이 실제로 끝난 뒤에만 표시됩니다.
+              ‘저장됨’은 저장이 실제로 끝난 뒤에만 표시됩니다.
             </p>
           </div>
           <div>
@@ -222,10 +239,10 @@
             </p>
           </div>
           <div>
-            <h3>JSON으로 내보내기</h3>
+            <h3>PNG 이미지와 JSON 백업</h3>
             <p>
-              한 페이지의 그림을 파일로 내보내고 다시 가져올 수 있습니다. 가져올
-              때는 내용을 먼저 검사합니다.
+              그린 내용만 이미지로 저장하거나, 다시 가져올 수 있는 백업 파일로
+              내려받습니다. 백업을 가져올 때는 내용을 먼저 검사합니다.
             </p>
           </div>
         </div>
@@ -245,9 +262,9 @@
         </div>
         <ul class="limits">
           <li>
-            데모의 “Write over a website”는 주소를 샌드박스 iframe으로 엽니다.
+            데모의 ‘웹사이트’는 주소를 샌드박스 iframe으로 엽니다.
             <strong>많은 사이트가 이런 삽입을 막아 두기 때문에</strong> 빈 화면이
-            나올 수 있습니다. 원본 열기 링크는 늘 제공됩니다.
+            나올 수 있습니다. 새 탭에서 여는 링크는 늘 제공됩니다.
           </li>
           <li>
             외부 사이트 위의 잉크는 <strong>화면에 고정된 겹침</strong>입니다.
@@ -282,7 +299,8 @@
               href="https://github.com/cskwork/portable-canvas/blob/main/API.md"
               rel="noopener"
               >API.md</a
-            >에 정리되어 있습니다.
+            >에 정리되어 있습니다. 같은 코드로 만든
+            <a href="examples/embed.html">예제 페이지</a>도 열어 볼 수 있습니다.
           </p>
         </div>
         <div class="code">

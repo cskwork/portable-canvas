@@ -16,7 +16,8 @@ export function safeAddress(value) {
   if (
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
-    url.password
+    url.password ||
+    url.hostname.includes("%") // Chromium keeps "a b" as the host "a%20b".
   )
     throw new Error("Enter an HTTP or HTTPS address without credentials.");
   return url.href;
@@ -87,8 +88,11 @@ export function validateDrawing(data) {
 }
 export function retentionPlan(records, activeKey, activeBytes, settings) {
   if (activeBytes > settings.maxBytes)
-    throw new Error(
-      "This drawing exceeds the storage budget. Export it or raise the budget before saving.",
+    throw Object.assign(
+      new Error(
+        "This drawing exceeds the storage budget. Export it or raise the budget before saving.",
+      ),
+      { reason: "budget" },
     );
   const others = records
     .filter((r) => r.key !== activeKey)
@@ -157,6 +161,7 @@ export function toolSettings(value = {}, legacy = DEFAULTS) {
           width: bounded("width", 1, tool === "eraser" ? 100 : 64),
           opacity: bounded("opacity", 0, 1),
           sensitivity: bounded("sensitivity", 0, 1),
+          straight: v.straight === true,
         },
       ];
     }),

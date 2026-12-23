@@ -99,3 +99,26 @@ test("persisted settings reject unsafe markup and invalid limits", async () => {
   );
   assert.deepEqual(validatedSettings(null), DEFAULTS);
 });
+
+test("peeking does not count as a visit, and a removed page can be restored", async () => {
+  const s = new DrawingStore("peek-remove");
+  await s.save("a", [stroke], 0, DEFAULTS);
+  const [before] = await s.recents();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual((await s.peek("a")).strokes, [stroke]);
+  assert.equal((await s.recents())[0].accessed, before.accessed);
+  await s.remove("a");
+  assert.deepEqual(await s.recents(), []);
+  assert.deepEqual((await s.peek("a")).strokes, []);
+  assert.equal(await s.save("a", [stroke], 0, DEFAULTS), 1);
+  s.close();
+});
+test("storage failures carry a reason the interface can explain", async () => {
+  const s = new DrawingStore("reasons");
+  await s.save("a", [stroke], 0, DEFAULTS);
+  await assert.rejects(s.save("a", [], 0, DEFAULTS), { reason: "conflict" });
+  await assert.rejects(s.save("a", [stroke], 1, { ...DEFAULTS, maxBytes: 1 }), {
+    reason: "budget",
+  });
+  s.close();
+});

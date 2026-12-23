@@ -1,4 +1,7 @@
 import { bytes, retentionPlan } from "./model.js";
+// `reason` lets the interface explain a failure without parsing the message.
+const failWith = (reason, message) =>
+  Object.assign(new Error(message), { reason });
 export class DrawingStore {
   constructor(name = "portable-canvas-v1") {
     this.name = name;
@@ -50,11 +53,35 @@ export class DrawingStore {
       tx.onabort = () => reject(tx.error);
     });
   }
+  /** Reads a drawing without counting as a visit, so retention is unchanged. */
+  async peek(key) {
+    await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction("drawings");
+      const q = tx.objectStore("drawings").get(key);
+      tx.oncomplete = () =>
+        resolve(q.result || { key, strokes: [], version: 0 });
+      tx.onabort = () => reject(tx.error || new Error("Storage read failed."));
+    });
+  }
+  async remove(key) {
+    await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(["drawings", "meta"], "readwrite");
+      tx.objectStore("drawings").delete(key);
+      tx.objectStore("meta").delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error("Delete failed."));
+    });
+  }
   async save(key, strokes, version, settings) {
     await this.open();
     const size = bytes(strokes);
     if (size > settings.maxBytes)
-      throw new Error("Drawing exceeds budget. Export it or raise the budget.");
+      throw failWith(
+        "budget",
+        "Drawing exceeds budget. Export it or raise the budget.",
+      );
     return new Promise((resolve, reject) => {
       const tx = this.db.transaction(["drawings", "meta"], "readwrite"),
         ds = tx.objectStore("drawings"),
@@ -63,7 +90,8 @@ export class DrawingStore {
       const q = ds.get(key);
       q.onsuccess = () => {
         if ((q.result?.version || 0) !== version) {
-          failure = new Error(
+          failure = failWith(
+            "conflict",
             "Another window changed this drawing. Export your work before reloading.",
           );
           tx.abort();
