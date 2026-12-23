@@ -55,3 +55,17 @@ Desktop and phone landing screenshots were inspected. All product screenshots lo
 A different tool now selects that tool and closes the settings panel. Tapping the selected tool toggles settings. The browser regression failed against the former behavior, then passed after the change for pen, fountain, highlighter and eraser, including switching while a panel was open. All 10 brush/UI cases and 17 Node tests passed. Browser test helpers now reload with cache disabled so a reused test page cannot mask source changes.
 
 Two landing-only design detector false positives were reviewed and narrowly recorded in `.impeccable/config.json`: the body's clipping is for decorative illustrations, not interactive popovers, and the reported shadow belongs to a light-background pen illustration rather than a dark glowing surface. No design was changed or unresolved finding left standing for these two reports.
+
+## Workspace, history and image revision (2026-12-23)
+
+Run with Node 22 and Ego Lite Chromium on macOS, against `npm run preview` (built files with the production headers).
+
+- Before this revision the deployed policy had no `frame-src` and blocked inline script. On the live site every website frame was refused and `examples/embed.html` never mounted the widget. Both work under the new policy, and `tests/deployment.test.js` fails if either cause returns.
+- `npm test`: 42 passing. Existing assertions are unchanged; the widget fixtures build the new `InkDocument`.
+- `npm run test:browser`: the 23 earlier checks plus 19 new ones passed, 7 of them on the demo itself. They cover a palm that lands before the pen, keyboard focus during repeated failed saves, undo notices, previews after a delete, two-finger scrolling with nothing to erase, opening one website after another, and returning from a link followed inside a website frame.
+- A version-1 drawing without brush fields gave the same total raster alpha (655,282) in the live version and in this one.
+- Walked through at 1440px and 390px: drawing, clear and undo, delete and undo, PNG and JSON download, invalid and valid import, invalid address, offline website, failed save. No horizontal overflow at 320px.
+
+- Synthetic touch sometimes does not reach the page for a while: the browser scrolls by itself and no pointer event arrives. The suite then stops with a message that says so; it passes when run again later.
+
+Not tested: physical stylus and touch hardware, Safari and Firefox.

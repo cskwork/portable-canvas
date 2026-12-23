@@ -6,9 +6,10 @@
   "scripts": {
     "test": "node --test",
     "start": "python3 -m http.server 4173 --bind 127.0.0.1",
-    "check": "node --check app.js",
+    "check": "for file in *.js src/*.js demo/*.js examples/*.js scripts/*.mjs; do node --check \"$file\" || exit 1; done",
     "test:browser": "node scripts/run-browser-check.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && node scripts/preview.mjs"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.4"

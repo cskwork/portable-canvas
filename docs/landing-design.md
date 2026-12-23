@@ -10,10 +10,10 @@ Copy is Korean-first. Brand and technical identifiers (`mount`, `key`, IndexedDB
 
 ## Structure
 
-1. Hero: headline, one hand-drawn SVG stroke, the primary CTA to `demo.html`, and the real demo screenshots (desktop plus phone) copied from `evidence/` into `assets/`.
+1. Hero: headline, one hand-drawn SVG stroke, the primary CTA to `demo.html`, and the real demo screenshots (desktop plus phone) in `assets/`.
 2. Three-step flow: pen at rest, toolbar, settings panel. The small illustrations are rebuilt in HTML/CSS with the same original SVG icons as `src/ui.js`; they are decorative (`aria-hidden`) and described in text.
-3. Tools: pen, fountain pen, highlighter, eraser, and pen-only input, next to the mobile screenshot.
-4. Saving: 400 ms autosave, 5-second checkpoints, default 50 pages / 50 MB LRU, JSON export, and that browser storage is not a permanent backup.
+3. Tools: pen, fountain pen, highlighter, eraser, pen-only input, finger scrolling, straight lines and undo, next to the mobile screenshot.
+4. Saving: 400 ms autosave, 5-second checkpoints, default 50 pages / 50 MB LRU, PNG image, JSON backup, and that browser storage is not a permanent backup.
 5. Website frames: sandboxed iframe, many sites refuse embedding, viewport overlay rather than content-anchored ink, not an extension or proxy.
 6. Embed: the actual `mount` snippet from README with a copy button. Clipboard failure selects the code and says so.
 7. Unverified: real iPad/Android stylus feel.

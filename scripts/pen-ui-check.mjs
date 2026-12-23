@@ -42,7 +42,8 @@ export async function runPenUiChecks({
       const { DrawingStore } = await import("./src/storage.js");
       window.portableCanvas = mount({
         key: "qa:tools",
-        store: new DrawingStore(name),
+        locale: "en",
+      store: new DrawingStore(name),
       });
       await portableCanvas.ready;
       portableCanvas.toggle(true);

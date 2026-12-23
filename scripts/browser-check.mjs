@@ -35,6 +35,7 @@ export async function runBrowserChecks({
     const { DrawingStore } = await import("./src/storage.js");
     window.portableCanvas = mount({
       key: "qa:ink",
+      locale: "en",
       store: new DrawingStore("portable-canvas-browser-qa-" + Date.now()),
     });
     await portableCanvas.ready;
