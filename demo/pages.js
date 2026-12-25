@@ -65,10 +65,28 @@ export function savedPages(rows) {
     .filter((row) => row.target);
 }
 
+// These answered with X-Frame-Options or frame-ancestors on 2026-12-25. A page
+// cannot ask the browser whether a frame was refused, so other sites get a note
+// next to the frame, and the reader can still try these.
+const BLOCKED_HOSTS = new Set([
+  "naver.com", "m.naver.com", "news.naver.com", "n.news.naver.com",
+  "map.naver.com", "cafe.naver.com", "google.com", "google.co.kr",
+  "news.google.com", "youtube.com", "m.youtube.com", "ebs.co.kr",
+  "ebsi.co.kr", "instagram.com", "facebook.com", "x.com", "github.com",
+  "netflix.com", "namu.wiki", "chatgpt.com", "canva.com",
+]);
+function isBlocked(url) {
+  const { hostname, pathname } = new URL(url);
+  // Players and maps made for embedding live under /embed on the same hosts.
+  if (/(^|\/)embed(\/|$)/.test(pathname)) return false;
+  return BLOCKED_HOSTS.has(hostname.replace(/^www\./, ""));
+}
+
 /** Why a website cannot open here, when that is known before loading it. */
-export function frameProblem(url, { secure, online }) {
+export function frameProblem(url, { secure, online, force = false }) {
   if (!online) return "offline";
-  return secure && url.startsWith("http:") ? "insecure" : null;
+  if (secure && url.startsWith("http:")) return "insecure";
+  return !force && isBlocked(url) ? "blocked" : null;
 }
 
 export function formatSize(bytes) {

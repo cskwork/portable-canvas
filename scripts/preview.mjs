@@ -10,9 +10,13 @@ const port = Number(process.env.PORT) || 4173;
 const config = JSON.parse(
   await readFile(new URL("../vercel.json", import.meta.url), "utf8"),
 );
-const headers = Object.fromEntries(
-  config.headers.flatMap((rule) => rule.headers).map((h) => [h.key, h.value]),
-);
+const headersFor = (pathname) =>
+  Object.fromEntries(
+    config.headers
+      .filter((rule) => new RegExp(`^${rule.source}$`).test(pathname))
+      .flatMap((rule) => rule.headers)
+      .map((h) => [h.key, h.value]),
+  );
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -22,8 +26,9 @@ const types = {
 };
 
 createServer(async (request, response) => {
+  const { pathname } = new URL(request.url, "http://localhost");
+  const headers = headersFor(pathname);
   try {
-    const { pathname } = new URL(request.url, "http://localhost");
     // normalize() on an absolute path cannot climb above the root.
     const path = normalize(decodeURIComponent(pathname));
     const file = join(root, path.endsWith("/") ? path + "index.html" : path);

@@ -24,3 +24,16 @@ test("no page relies on inline script, which the policy blocks", () => {
     assert.doesNotMatch(html, /\son[a-z]+\s*=\s*"/, page);
   }
 });
+test("the copied code can load the widget from another site", () => {
+  const { headers } = JSON.parse(read("vercel.json"));
+  const rule = headers.find(({ source }) => source === "/src/(.*)");
+  assert.deepEqual(rule.headers, [
+    { key: "Access-Control-Allow-Origin", value: "*" },
+  ]);
+  for (const page of ["index.html", "examples/embed.html"])
+    assert.match(
+      read(page),
+      /from\s+"https:\/\/portable-canvas\.vercel\.app\/src\/widget\.js";\s+mount\(/,
+      page,
+    );
+});

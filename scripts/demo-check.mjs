@@ -104,6 +104,46 @@ export async function runDemoChecks({
   assert.equal(await strokeCount(), 2);
   pass("The import notice closes as soon as a new stroke starts");
 
+  // The notice and the panel share the bottom of narrow screens.
+  const coveredColors = () =>
+    p.evaluate(() =>
+      [...portableCanvas.root.querySelectorAll("[data-color]")].filter((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+        return top !== portableCanvas.host;
+      }).length,
+    );
+  const press = (action) =>
+    p.evaluate((name) => portableCanvas.toolButton(name).click(), action);
+  for (const [width, height] of [
+    [390, 844],
+    [820, 1180],
+  ]) {
+    await p.cdp("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await press("image");
+    await p.waitForFunction(() =>
+      document.querySelector("#toast").matches(":popover-open"),
+    );
+    await press("color");
+    await p.waitForFunction(
+      () => !document.querySelector("#toast").matches(":popover-open"),
+    );
+    assert.equal(await coveredColors(), 0);
+    await press("color");
+  }
+  await p.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1200,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  pass("Every color can be picked right after saving an image");
+
   // A deleted drawing and a new one on the same page share version 1.
   const drawOnBlank = async (from, to) => {
     await open("#blank");
@@ -126,7 +166,7 @@ export async function runDemoChecks({
   await p.waitForFunction(
     () => !document.querySelector('[aria-label="빈 종이 그림 삭제"]'),
   );
-  await p.click('[data-page="blank"]');
+  await p.click('aside [data-page="blank"]');
   await p.waitForFunction(
     () => document.body.dataset.page === "blank" && !portableCanvas.loading,
   );
@@ -152,8 +192,12 @@ export async function runDemoChecks({
   await p.fill("#url", "https://example.org/");
   await p.click("#address button");
   await frameReady("https://example.org/");
-  assert.equal(await p.evaluate(() => history.length), historyLength);
-  pass("Opening another website adds no history entry to go back to");
+  assert.equal(await p.evaluate(() => history.length), historyLength + 1);
+  await p.evaluate(() => history.back());
+  await frameReady("https://example.com/");
+  await p.evaluate(() => history.forward());
+  await frameReady("https://example.org/");
+  pass("Back and forward follow the opened websites");
 
   // A link followed inside the frame leaves its src alone, so only a new
   // element is sure to show the site that the ink belongs to.
@@ -176,7 +220,7 @@ export async function runDemoChecks({
   await p.click("#address button");
   await reopened();
   await followLink();
-  await p.click('[data-page="blank"]');
+  await p.click('aside [data-page="blank"]');
   await p.waitForFunction(
     () => document.body.dataset.page === "blank" && !portableCanvas.loading,
   );

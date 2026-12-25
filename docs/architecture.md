@@ -16,7 +16,7 @@ Portable Canvas is a set of plain ES modules with no runtime dependencies. The w
 | `src/storage.js` | `DrawingStore`: IndexedDB database `portable-canvas-v1` with `drawings` and `meta` object stores. Errors carry a `reason`. |
 | `src/ui.js`, `src/styles.js`, `src/messages.js` | Shadow DOM elements and icons, their CSS, and Korean and English text. |
 | `app.js` + `demo.html` | Demo shell: pages, notices, website frame, files. |
-| `demo/pages.js`, `demo/saved-list.js` | Page keys, names and addresses (pure), and the list of saved drawings with previews. |
+| `demo/pages.js`, `demo/saved-list.js`, `demo/notice.js` | Page keys, names and addresses (pure), the list of saved drawings with previews, and the notice that makes room for the tool panel. |
 | `index.html`, `landing.css`, `landing.js` | Static landing page. |
 | `scripts/build.mjs` | Copies an explicit list of public assets into `dist/` (Vercel output, see `vercel.json`). |
 | `scripts/preview.mjs` | Serves `dist/` with the headers from `vercel.json` (`npm run preview`). |
@@ -41,7 +41,7 @@ Settings (color, width, input mode, `maxPages`, `maxBytes`, per-tool brush setti
 1. `toggle(true)` sets the canvas to `pointer-events: auto` and `touch-action: none`. The host page stops
    scrolling under the pen until drawing mode is turned off.
 2. `down`: drawing starts only when the page is not loading, no other pointer is active, drawing is on, the button
-   is primary (`button === 0`), and, in *Pen only* mode, `pointerType === "pen"`. The canvas then calls
+   is primary (`button === 0`), and, in *Block fingers* mode, `pointerType === "pen"`. The canvas then calls
    `setPointerCapture`, pushes the new stroke, clears the redo stack and draws a dot into the mask.
 3. `move`: it reads `getCoalescedEvents()` when available and drops points closer than 0.4 px. It also enforces the
    1,000,000-point limit and queues segments. One `requestAnimationFrame` draws the queued segments into the mask
@@ -51,7 +51,7 @@ Settings (color, width, input mode, `maxPages`, `maxBytes`, per-tool brush setti
 
 Because the page cannot scroll natively under the canvas, `startPan` turns fingers into `window.scrollBy` in `document`
 mode: a second finger within 250 ms of the first cancels the stroke it started, if any, and scrolls, also when the
-first finger could not draw (nothing to erase, or a full page). In *Pen only* mode one finger
+first finger could not draw (nothing to erase, or a full page). In *Block fingers* mode one finger
 scrolls. When a pen lands, fingers already on the screen are treated as the palm: their scrolling ends and
 their later movement is ignored. With *straight lines* on, or Shift held, `move` replaces the open stroke's points with two.
 
@@ -76,7 +76,7 @@ There is no other palm-rejection heuristic.
 - Each edit increments `revision`. A save records the revision it captured, so edits made during a write keep the
   page dirty and the next queued save writes them.
 - Saves are serialized through a promise chain (`this.queue`). Triggers: 400 ms after `changed()`, a 5 s interval
-  while dirty (not after a version conflict, which cannot fix itself), `visibilitychange` to hidden, `pagehide`, the Save button, and before `setPage`/`destroy`.
+  while dirty (not after a version conflict, which cannot fix itself), `visibilitychange` to hidden, `pagehide`, and before `setPage`/`destroy`.
 - `DrawingStore.save` runs one `readwrite` transaction. It reads the current version and aborts with a conflict
   error on mismatch, computes `retentionPlan` over all `meta` rows, deletes evicted pages, and writes both records.
   Any error aborts the whole transaction, so nothing is half written.

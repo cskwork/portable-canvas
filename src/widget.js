@@ -13,12 +13,13 @@ import { TouchPan, isScrollGesture } from "./pan.js";
 import { DrawingStore } from "./storage.js";
 import { createUI } from "./ui.js";
 import { resolveLocale, statusText, TEXT } from "./messages.js";
-import { downloadBackup } from "./download.js";
+import { downloadBackup, downloadBlob } from "./download.js";
 
 const SETTINGS_KEY = "portable-canvas-settings";
 const SAVE_DELAY = 400;
 const CHECKPOINT_INTERVAL = 5000;
 const MIN_POINT_DISTANCE = 0.4;
+const HINT_MS = 7000;
 
 export function mount(options = {}) {
   return new PortableCanvas(options);
@@ -31,12 +32,16 @@ export class PortableCanvas {
     mode = "document",
     store = new DrawingStore(),
     onStatus = () => {},
+    onToggle = () => {},
+    onSaveImage,
     locale,
   } = {}) {
     this.key = key;
     this.mode = mode;
     this.store = store;
     this.onStatus = onStatus;
+    this.onToggle = onToggle;
+    this.onSaveImage = onSaveImage;
     this.locale = resolveLocale(locale, document.documentElement.lang);
     this.ink = new InkDocument();
     this.pan = new TouchPan();
@@ -55,9 +60,10 @@ export class PortableCanvas {
       "position:fixed;inset:0;pointer-events:none;z-index:2147483000";
     target.append(this.host);
     this.root = this.host.attachShadow({ mode: "open" });
-    this.root.append(createUI(this.locale));
+    this.root.append(createUI(this.locale, { inkOnly: !onSaveImage }));
     this.panel = this.root.querySelector(".panel");
     this.statusEl = this.root.querySelector(".status");
+    this.hintEl = this.root.querySelector(".hint");
     this.toolbar = this.root.querySelector(".controls");
     this.toggleButton = this.root.querySelector(".toggle");
     this.canvas = this.root.querySelector("canvas");
@@ -110,9 +116,11 @@ export class PortableCanvas {
       this.changeTool({ color: e.target.value }),
     );
     for (const button of this.root.querySelectorAll("[data-color]"))
-      this.listen(button, "click", () =>
-        this.changeTool({ color: button.dataset.color }),
-      );
+      this.listen(button, "click", () => {
+        this.changeTool({ color: button.dataset.color });
+        // The small palette was opened for one choice, so go back to drawing.
+        if (this.panel.dataset.view === "color") this.closePanel();
+      });
   }
   bindPointer() {
     this.listen(this.canvas, "pointerdown", (e) => this.down(e));
@@ -140,16 +148,21 @@ export class PortableCanvas {
   runAction(button) {
     const action = button.dataset.action;
     if (TOOLS.includes(action)) this.selectTool(action);
+    else if (action === "color") this.togglePalette();
+    else if (action === "image") this.saveImage();
     else if (action === "close-panel") this.closePanel();
     else if (action === "close") this.toggle(false);
     else if (action === "straight")
       this.changeTool({ straight: !this.settings.tools[this.tool].straight });
     else if (action === "input") {
-      this.settings.input = this.settings.input === "pen" ? "all" : "pen";
-      this.updateTools();
-      this.persistSettings();
+      const penOnly = this.settings.input !== "pen";
+      this.setInput(penOnly ? "pen" : "all");
+      if (penOnly && !this.penSeen) this.showHint("penOnly");
+    } else if (action === "allowFingers") {
+      this.setInput("all");
+      this.focusMainControl();
     } else if (action === "backup") downloadBackup(this.export());
-    else if (["undo", "redo", "save", "clear", "retry", "openLatest"].includes(action))
+    else if (["undo", "redo", "clear", "retry", "openLatest"].includes(action))
       this[action]();
   }
   keydown(event) {
@@ -204,9 +217,26 @@ export class PortableCanvas {
   }
   selectTool(tool) {
     this.finish();
-    this.panel.hidden = this.tool === tool ? !this.panel.hidden : true;
+    const settingsOpen =
+      !this.panel.hidden && this.panel.dataset.view === "settings";
+    this.panel.hidden = this.tool !== tool || settingsOpen;
+    this.panel.dataset.view = "settings";
     this.tool = tool;
     this.updateTools();
+  }
+  togglePalette() {
+    if (this.tool === "eraser") return;
+    this.finish();
+    const open = !this.panel.hidden && this.panel.dataset.view === "color";
+    this.panel.hidden = open;
+    this.panel.dataset.view = "color";
+    this.updateTools();
+  }
+  setInput(input) {
+    this.settings.input = input;
+    this.hideHint("penOnly");
+    this.updateTools();
+    this.persistSettings();
   }
   changeTool(change) {
     Object.assign(this.settings.tools[this.tool], change);
@@ -214,9 +244,14 @@ export class PortableCanvas {
     this.persistSettings();
   }
   closePanel() {
+    if (this.panel.hidden) return;
     const hadFocus = this.panel.contains(this.root.activeElement);
     this.panel.hidden = true;
-    if (hadFocus) this.toolButton(this.tool).focus();
+    this.updateTools();
+    if (hadFocus)
+      this.toolButton(
+        this.panel.dataset.view === "color" ? "color" : this.tool,
+      ).focus();
   }
   toolButton(action) {
     return this.root.querySelector(`[data-action=${action}]`);
@@ -232,6 +267,11 @@ export class PortableCanvas {
     this.panel.querySelector(".colors").hidden = erasing;
     this.toolButton("clear").hidden = !erasing;
     for (const tool of TOOLS) press(this.toolButton(tool), tool === this.tool);
+    const colorButton = this.toolButton("color");
+    colorButton.ariaDisabled = String(erasing);
+    colorButton.ariaExpanded = String(
+      !this.panel.hidden && this.panel.dataset.view === "color",
+    );
     press(this.toolButton("input"), this.settings.input === "pen");
     press(this.toolButton("straight"), settings.straight);
     for (const field of ["width", "opacity", "sensitivity"]) {
@@ -246,12 +286,17 @@ export class PortableCanvas {
         `${Math.round(input.value)}${field === "width" ? "px" : "%"}`;
     }
     const color = settings.color.toLowerCase();
+    const text = TEXT[this.locale];
+    let colorName = text.customColor;
     let isSwatch = false;
     for (const button of this.root.querySelectorAll("[data-color]")) {
       const selected = button.dataset.color === color;
       isSwatch ||= selected;
+      if (selected) colorName = button.ariaLabel;
       press(button, selected);
     }
+    colorButton.style.setProperty("--color", color);
+    colorButton.ariaLabel = `${text.colorButton}: ${colorName}`;
     const custom = this.root.querySelector(".custom");
     custom.classList.toggle("selected", !isSwatch);
     custom.style.setProperty("--color", color);
@@ -262,6 +307,29 @@ export class PortableCanvas {
     this.toolButton("undo").ariaDisabled = String(!this.ink.canUndo);
     this.toolButton("redo").ariaDisabled = String(!this.ink.canRedo);
     this.toolButton("clear").ariaDisabled = String(!this.strokes.length);
+    this.toolButton("image").ariaDisabled = String(!this.strokes.length);
+  }
+  /** A note next to the save state. `duration` hides it again by itself. */
+  showHint(name, duration) {
+    clearTimeout(this.hintTimer);
+    this.hint = name;
+    this.hintEl.querySelector(".hint-text").textContent =
+      TEXT[this.locale].hints[name];
+    this.toolButton("allowFingers").hidden = name !== "penOnly";
+    this.hintEl.hidden = false;
+    if (duration)
+      this.hintTimer = setTimeout(() => this.hideHint(name), duration);
+  }
+  hideHint(name = this.hint) {
+    if (!name || name !== this.hint) return;
+    clearTimeout(this.hintTimer);
+    this.hint = null;
+    this.hintEl.hidden = true;
+  }
+  /** "Saved" is news only while drawing and once there is something to save. */
+  updateStatusVisibility() {
+    this.statusEl.hidden =
+      this.statusState === "saved" && !(this.enabled && this.strokes.length);
   }
   status(text, detail = {}) {
     const label = this.statusEl.querySelector(".status-text");
@@ -271,7 +339,7 @@ export class PortableCanvas {
     this.statusState = detail.state;
     this.statusReason = detail.reason;
     this.statusEl.dataset.state = detail.state;
-    this.statusEl.hidden = !this.enabled && detail.state === "saved";
+    this.updateStatusVisibility();
     this.updateRecovery(detail);
     this.onStatus(text, detail);
   }
@@ -422,8 +490,9 @@ export class PortableCanvas {
     if (force && !this.enabled && !this.loading && !this.isDirty)
       this.ready = this.load(this.key);
     const focused = this.root.activeElement;
+    const changed = this.enabled !== force;
     this.enabled = force;
-    this.statusEl.hidden = !force && this.statusState === "saved";
+    this.updateStatusVisibility();
     this.canvas.style.pointerEvents = force ? "auto" : "none";
     this.canvas.style.touchAction = force ? "none" : "auto";
     this.toolbar.hidden = !force;
@@ -433,9 +502,12 @@ export class PortableCanvas {
       this.panel.hidden = true;
       this.pan.reset();
       this.finish();
-    }
+      this.hideHint();
+    } else if (changed && this.canPan && !this.hasPanned)
+      this.showHint("scroll", HINT_MS);
     // The focused control just disappeared, so move to its counterpart.
     if (focused) this.focusMainControl();
+    if (changed) this.onToggle(force);
   }
 
   // --- Drawing --------------------------------------------------------------
@@ -452,6 +524,14 @@ export class PortableCanvas {
       Math.round((e.pressure > 0 ? e.pressure : 0.5) * 100) / 100,
     ];
   }
+  get canPan() {
+    return (
+      this.mode === "document" &&
+      this.settings.input === "all" &&
+      matchMedia("(pointer: coarse)").matches &&
+      document.documentElement.scrollHeight > innerHeight
+    );
+  }
   /** Two fingers scroll the page; in pen-only mode one finger is enough. */
   startPan(e) {
     if (e.pointerType !== "touch" || this.mode !== "document") return false;
@@ -465,10 +545,18 @@ export class PortableCanvas {
       return false;
     if (this.active) this.cancelStroke();
     this.pan.active = true;
+    this.hasPanned = true;
+    this.hideHint("scroll");
     return true;
   }
   down(e) {
     if (this.loading || !this.enabled) return;
+    this.closePanel(); // Never in the way of the drawing.
+    if (e.pointerType === "pen") {
+      this.penSeen = true;
+      this.hideHint("penOnly");
+    } else if (this.settings.input === "pen" && !this.penSeen)
+      this.showHint("penOnly");
     if (this.startPan(e)) {
       e.preventDefault();
       return;
@@ -674,6 +762,17 @@ export class PortableCanvas {
     this.redrawChange();
     return this.save();
   }
+  /** The toolbar's image button. A host that can draw its page takes over. */
+  async saveImage() {
+    if (this.onSaveImage) return this.onSaveImage();
+    try {
+      const image = await this.toImage({ background: "#ffffff" });
+      if (image) downloadBlob(image, "portable-canvas-drawing.png");
+      this.showHint(image ? "imageSaved" : "noInk", HINT_MS);
+    } catch {
+      this.showHint("imageFailed", HINT_MS);
+    }
+  }
   /** PNG of the ink only, cropped to it. Resolves null when nothing is drawn. */
   async toImage(options) {
     const image = renderImage(this.strokes, options);
@@ -693,6 +792,7 @@ export class PortableCanvas {
     }
     clearInterval(this.interval);
     clearTimeout(this.debounce);
+    clearTimeout(this.hintTimer);
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.renderFrame);
     this.abort.abort();

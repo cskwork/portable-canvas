@@ -13,7 +13,10 @@ export const icons = {
   eraser: [p("m14 3 7 7-10 11H6l-4-4Z M7 12l7 7 M11 21h11")],
   undo: [p("m8 5-5 5 5 5 M3 10h11a5 5 0 0 1 0 10h-4")],
   redo: [p("m16 5 5 5-5 5 M21 10H10a5 5 0 0 0 0 10h4")],
-  save: [p("M5 3h12l4 4v14H3V3Z M7 3v6h10V3 M7 21v-8h10v8")],
+  image: [
+    p("M21 10V4H3v15h8 M3 15l5-5 5 5 M18 13v8 M14.5 17.5 18 21l3.5-3.5"),
+    ["circle", { cx: "15.5", cy: "8.5", r: "1.2" }],
+  ],
   input: [p("m14 3 5 5-9 9-5 1 1-5Z M3 21h18")],
   close: [p("m6 6 12 12 M18 6 6 18")],
   straight: [p("M5 19 19 5 M3 17l4 4 M17 3l4 4")],
@@ -28,7 +31,17 @@ export const palette = [
   "#5731ef",
 ];
 const pressable = ["pen", "fountain", "highlighter", "eraser"];
-const toolbar = ["undo", "redo", "pen", "fountain", "highlighter", "eraser", "save", "close"];
+const toolbar = [
+  "undo",
+  "redo",
+  "pen",
+  "fountain",
+  "highlighter",
+  "eraser",
+  "color",
+  "image",
+  "close",
+];
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -71,16 +84,20 @@ function setting(field, label, min, max, ariaLabel, extraClass) {
 }
 
 /** Builds the widget's Shadow DOM content with DOM APIs only (no HTML parsing). */
-export function createUI(locale) {
+export function createUI(locale, { inkOnly = true } = {}) {
   const text = TEXT[locale];
   const actionButton = (action) => {
-    const attrs = {
-      "data-action": action,
-      "aria-label": text[action],
-      title: text[action],
-    };
+    const label =
+      action === "color"
+        ? text.colorButton
+        : action === "image" && inkOnly
+          ? text.inkImage
+          : text[action];
+    const attrs = { "data-action": action, "aria-label": label, title: label };
     if (pressable.includes(action)) attrs["aria-pressed"] = "false";
-    return el("button", attrs, [icon(action)]);
+    return el("button", attrs, [
+      action === "color" ? el("span", { class: "dot" }) : icon(action),
+    ]);
   };
   const option = (action, attrs = {}) =>
     el("button", { class: "option", "data-action": action, ...attrs }, [
@@ -93,7 +110,7 @@ export function createUI(locale) {
     return button;
   };
 
-  const panel = el("section", { class: "panel", "aria-label": text.settings }, [
+  const panel = el("section", { class: "panel", "data-view": "settings", "aria-label": text.settings }, [
     el("header", {}, [
       el("h2", {}, [text.pen]),
       el(
@@ -147,18 +164,25 @@ export function createUI(locale) {
   );
   controls.hidden = true;
 
+  const status = el("div", { class: "status", "data-state": "opening" }, [
+    el("span", { class: "status-text", role: "status", "aria-live": "polite" }, [
+      statusText(locale, "Opening local storage…", { state: "opening" }),
+    ]),
+    statusAction("retry", text.retry),
+    statusAction("openLatest", text.latest),
+    statusAction("backup", text.backup),
+  ]);
+  const hint = el("div", { class: "hint" }, [
+    el("span", { class: "hint-text", role: "status" }),
+    statusAction("allowFingers", text.allowFingers),
+  ]);
+  hint.hidden = true;
+
   const fragment = document.createDocumentFragment();
   fragment.append(
     el("style", {}, [css]),
     el("canvas", { role: "img", "aria-label": text.surface }),
-    el("div", { class: "status", "data-state": "opening" }, [
-      el("span", { class: "status-text", role: "status", "aria-live": "polite" }, [
-        statusText(locale, "Opening local storage…", { state: "opening" }),
-      ]),
-      statusAction("retry", text.retry),
-      statusAction("openLatest", text.latest),
-      statusAction("backup", text.backup),
-    ]),
+    el("div", { class: "notes" }, [hint, status]),
     panel,
     controls,
     el(

@@ -4,7 +4,7 @@ A dependency-free drawing layer you can drop onto a web page you control: pen, f
 
 Live: https://portable-canvas.vercel.app (landing) · https://portable-canvas.vercel.app/demo.html (drawing demo)
 
-![Drawing demo with the fountain pen settings panel open](assets/demo-fountain-settings-desktop.png)
+![Drawing demo with the color palette open](assets/demo-desktop.png)
 
 ## Problem it solves
 
@@ -39,7 +39,7 @@ Deeper notes: [docs/architecture.md](docs/architecture.md). Decision records: [d
 - **Opacity is applied once per stroke** (`composite` in `src/render.js`). Each stroke is drawn opaque into the mask, then composited with its opacity. A 35% highlighter therefore does not darken where segments join or the stroke crosses itself. The eraser composites with `destination-out`.
 - **Atomic save with optimistic versioning and LRU retention** (`src/storage.js` `save`, `src/model.js` `retentionPlan`). The version check, eviction of least recently accessed pages and the write all happen in one IndexedDB transaction. If another window saved first, the save aborts instead of overwriting it. See [ADR 0002](docs/adr/0002-atomic-indexeddb-save-with-version-check.md).
 - **Stroke format evolves through a `brushVersion` field, with no database migration** (`src/model.js` `strokeWidth`, `validateDrawing`). Strokes without `brushVersion: 2` keep the original pressure curve, so old drawings and version-1 backups render unchanged. See [ADR 0003](docs/adr/0003-brush-version-field-instead-of-migration.md).
-- **Input is filtered, not palm-detected** (`down` in `src/widget.js`). Only one pointer draws at a time, and it uses pointer capture. Coalesced events are used when the browser provides them, and the optional *Pen only* mode ignores touch and mouse. Two fingers scroll the page while drawing, and one finger does in *Pen only* mode (`src/pan.js`). There is no palm-rejection heuristic beyond this.
+- **Input is filtered, not palm-detected** (`down` in `src/widget.js`). Only one pointer draws at a time, and it uses pointer capture. Coalesced events are used when the browser provides them, and the optional *Block fingers* mode ignores touch and mouse. Two fingers scroll the page while drawing, and one finger does in *Block fingers* mode (`src/pan.js`). There is no palm-rejection heuristic beyond this.
 
 ## Run locally
 
@@ -58,28 +58,33 @@ No bundler is used. `npm run build` only copies an explicit list of files (`scri
 
 ## Testing
 
-`npm test` on 2026-12-23 (Node 22): **42 passed, 0 failed, 0 skipped**.
+`npm test` on 2026-12-25 (Node 22): **45 passed, 0 failed, 0 skipped**.
 
 - `tests/model.test.js`: backup validation, per-tool settings, pressure-width curves, address trimming, page keys and count-based retention.
 - `tests/storage.test.js`: IndexedDB round trip with `fake-indexeddb`, version conflicts, atomic LRU and byte-budget retention, oversized-save protection, URL and settings validation.
 - `tests/ink.test.js` and `tests/geometry.test.js`: undo and redo across clear and import, point limits, line snapping, image size limits and finger scrolling.
 - `tests/demo-pages.test.js`: stored page keys, page addresses, names and website-frame problems.
-- `tests/deployment.test.js`: the production security policy still allows the website frame, and no page needs inline script.
+- `tests/deployment.test.js`: the production security policy still allows the website frame, no page needs inline script, and other sites may load `src/`.
 - `tests/widget.test.js`: the save queue with edits during a transaction, failed saves blocking page switches, guards during page transitions, and single-pass opacity compositing, palms, and two-finger scrolling without a stroke.
 
 CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run check`, `npm test` and `npm run build` on pull requests and pushes to `main`.
 
-`npm run test:browser` drives real Chromium through the `ego-browser` CLI against a server you start first. It is not part of CI. On 2026-12-23 all 42 checks passed against `npm run preview`. `PC_BASE_URL` and `PC_EVIDENCE_DIR` change the page under test and the receipt folder. Earlier results are in [VERIFICATION.md](VERIFICATION.md) and `evidence/`.
+`npm run test:browser` drives real Chromium through the `ego-browser` CLI against a server you start first. It is not part of CI. On 2026-12-23 all 42 checks passed against `npm run preview`; the suite was not run again after the changes of 2026-12-25. `PC_BASE_URL` and `PC_EVIDENCE_DIR` change the page under test and the receipt folder. Earlier results are in [VERIFICATION.md](VERIFICATION.md) and `evidence/`.
 
 ## Embed
 
-```js
-import { mount } from "./src/widget.js";
-const canvas = mount({ key: "article:stable-id" });
-await canvas.ready;
+Paste this before `</body>`. Nothing has to be installed.
+
+```html
+<script type="module">
+  import { mount } from "https://portable-canvas.vercel.app/src/widget.js";
+  mount();
+</script>
 ```
 
-The widget is the `src/` folder: 17.5 KB as one gzip archive, unminified. Before straight lines, finger scrolling, PNG export, Korean text and save recovery it was 10.4 KB. `demo/` and `app.js` belong to the demo and are not needed.
+That address always serves the latest version. To pin a version, copy the `src/` folder to your own server and import `/src/widget.js`. Without a `key` each page address has its own drawing; use `mount({ key: "article:stable-id" })` when the address can change. A site with a Content-Security-Policy must allow the script address, or host the files itself.
+
+The widget is the `src/` folder, unminified. `demo/` and `app.js` belong to the demo and are not needed.
 
 The floating pen and toolbar use Shadow DOM. Keep the widget outside transformed or contained ancestors. Marks are geometric, not text anchors. Reflow, changed text, nested scroll containers, zoom or responsive layout can shift the content under them. Full API: [API.md](API.md). Example: [examples/embed.html](examples/embed.html).
 
@@ -94,20 +99,20 @@ The floating pen and toolbar use Shadow DOM. Keep the widget outside transformed
 
 ## Drawing tools
 
-Tap the pen icon to draw. Tapping another tool selects it. Tapping the selected tool again opens or closes its settings. Each tool remembers its own width and, for ink tools, opacity and color. The fountain pen also has pressure sensitivity. Every tool can draw straight lines, by option or by holding Shift; nearly level and upright lines snap. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes. Escape closes the panel and then drawing mode. The keys are ignored while a text field of the host page has focus.
+Tap the pen icon to draw. The dot in the toolbar shows the current color; tap it to pick another. The picture icon saves an image. Saving the drawing itself is automatic, so there is no save button. Tapping another tool selects it. Tapping the selected tool again opens or closes its settings. Drawing on the page closes an open panel. Each tool remembers its own width and, for ink tools, opacity and color. The fountain pen also has pressure sensitivity. Every tool can draw straight lines, by option or by holding Shift; nearly level and upright lines snap. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes. Escape closes the panel and then drawing mode. The keys are ignored while a text field of the host page has focus.
 
-Controls follow the page language (`<html lang>`): Korean or English. A drawing can be saved as a PNG of the ink alone with `toImage()`; the page underneath is never captured. On narrow screens the toolbar stays on one row that scrolls sideways.
+Controls follow the page language (`<html lang>`): Korean or English. The widget saves a PNG of the ink alone; the page underneath is not captured unless the host passes `onSaveImage`. The demo does so for its own article (`demo/page-image.js`): the browser lays the article out again inside an SVG image, and the ink is drawn on top. The toolbar fits one row down to 360 px and scrolls sideways below that.
 
 The toolbar layout drew on a reading app's pen UI (see VERIFICATION.md). It is an original implementation, not a copy of that app.
 
 ## Website frames
 
-The demo's website mode opens `https` addresses in the page and offers others in a new tab. It accepts only HTTP(S) addresses without credentials, in a sandboxed iframe. Ink there is a **viewport overlay**: it is not attached to the site's content and cannot follow navigation inside the frame. Opening the address or the page again returns the frame to the site the ink was drawn on. Many sites refuse to be embedded. This is not a browser extension or a proxy.
+The demo's website mode opens `https` addresses in the page and offers others in a new tab. It accepts only HTTP(S) addresses without credentials, in a sandboxed iframe. Ink there is a **viewport overlay**: it is not attached to the site's content and cannot follow navigation inside the frame. Opening the address or the page again returns the frame to the site the ink was drawn on. Many sites refuse to be embedded, and a page cannot ask the browser whether that happened. The demo therefore knows some popular sites that refuse (`demo/pages.js`, checked on 2026-12-25) and says so in the frame; for others only the note above the frame explains an empty one. Back and forward move between the demo's pages. This is not a browser extension or a proxy.
 
 ## Limitations and next steps
 
 - Real Apple Pencil latency, Android stylus pressure and device palm rejection have not been tested on hardware. Browser checks use synthetic pointer events.
-- While drawing mode is on, a resting palm can start a stroke unless *Pen only* is enabled.
+- While drawing mode is on, a resting palm can start a stroke unless *Block fingers* is enabled.
 - If another tab evicts the active page, this tab's next save is reported as a version conflict. Export, then reload.
 - The browser regression suite needs the `ego-browser` CLI, so CI does not run it. Porting it to Playwright would let CI cover real input.
 
