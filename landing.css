@@ -337,8 +337,19 @@ h1 mark {
   height: clamp(14px, 1.6vw, 20px);
   margin: 6px clamp(2px, 0.4vw, 5px) 10px;
 }
+.ui-dot {
+  align-self: center;
+  width: clamp(12px, 1.4vw, 17px);
+  height: clamp(12px, 1.4vw, 17px);
+  margin: 0 clamp(3px, 0.5vw, 6px) 4px;
+  border-radius: 50%;
+  background: #ff1717;
+  box-shadow: 0 0 0 2px white, 0 0 0 3px #8d9a9b;
+}
 .ui-bar svg.on {
-  filter: drop-shadow(0 7px 0 var(--marker));
+  border-radius: 5px;
+  background: #fffbd1;
+  box-shadow: 0 0 0 4px #fffbd1, 0 7px 0 1px var(--marker);
 }
 .ui-panel {
   display: grid;
@@ -496,9 +507,9 @@ h1 mark {
 .caution {
   margin-top: 32px;
   padding: 18px 22px;
-  border-left: 4px solid var(--marker);
+  border: 1px solid #e2d98a;
   background: #fffdf2;
-  border-radius: 0 10px 10px 0;
+  border-radius: 10px;
 }
 
 /* Website frames */
@@ -551,25 +562,42 @@ main > .embed {
   padding-left: max(clamp(20px, 5vw, 56px), calc((100% - 1240px) / 2 + 56px));
   padding-right: max(clamp(20px, 5vw, 56px), calc((100% - 1240px) / 2 + 56px));
 }
-.embed .eyebrow,
 .embed-copy p {
   color: #d3d6c8;
 }
 .embed-copy p + p {
-  margin-top: 14px;
+  margin-top: 12px;
 }
-.embed-copy code {
+.embed-copy code,
+.self-host code {
   color: var(--paper);
 }
-.embed .small {
-  font-size: 0.9375rem;
+.embed .button {
+  margin-top: 28px;
+  color: var(--ink);
 }
-.embed-copy a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  vertical-align: middle;
+.button.light {
+  background: var(--paper);
+}
+.button.light:hover {
+  background: #fff;
+}
+.self-host {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 28px clamp(28px, 5vw, 64px);
+  padding-top: 32px;
+  border-top: 1px solid #454b3e;
+}
+.self-host p {
+  max-width: 34em;
+  color: #d3d6c8;
+}
+.self-host a {
+  padding: 8px 0;
+  color: var(--paper);
+  text-underline-offset: 4px;
 }
 .embed a:focus-visible,
 .embed button:focus-visible {
@@ -590,7 +618,7 @@ main > .embed {
   font-size: 0.875rem;
   color: #b9bdae;
 }
-#copy {
+.copy {
   min-width: 72px;
   min-height: 44px;
   border: 1px solid #5d6454;
@@ -601,7 +629,7 @@ main > .embed {
   font-size: 0.9375rem;
   cursor: pointer;
 }
-#copy:hover {
+.copy:hover {
   background: #2d3228;
 }
 .code pre {
@@ -620,6 +648,61 @@ main > .embed {
   padding: 0 18px 12px;
   font-size: 0.875rem;
   color: #d3d6c8;
+}
+
+/* Example page: its header stays usable above the drawing layer (2147483000) */
+body:has(.example) {
+  --portable-canvas-inset-top: 72px;
+}
+body:has(.example) .top {
+  position: sticky;
+  top: 0;
+  z-index: 2147483001;
+  background: var(--paper);
+}
+.example {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px clamp(20px, 5vw, 32px) 160px;
+}
+.example h1 {
+  font-size: clamp(2.25rem, 1.4rem + 3vw, 3.25rem);
+}
+.example h2 {
+  margin: 72px 0 12px;
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: normal;
+  letter-spacing: -0.02em;
+}
+.example .lead {
+  margin: 20px 0 28px;
+}
+.example .code {
+  margin-top: 20px;
+}
+.options {
+  margin: 20px 0 0;
+  border-top: 1px solid var(--line);
+}
+.options > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 4px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.options dd {
+  margin: 0;
+  color: var(--muted);
+}
+.example .back {
+  margin-top: 40px;
+}
+button.button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 /* Honest note and closing */
@@ -673,6 +756,11 @@ main > .embed {
     right: 2%;
     width: 30%;
   }
+  /* Beside the phone, not under it. */
+  .hero-visual figcaption {
+    max-width: 64%;
+    text-align: left;
+  }
   .ledger {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -701,7 +789,8 @@ main > .embed {
   .button {
     width: 100%;
   }
-  .tool-list > div {
+  .tool-list > div,
+  .options > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }

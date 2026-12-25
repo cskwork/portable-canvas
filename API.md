@@ -1,12 +1,31 @@
 # Embedding API
 
+## Start / 시작하기
+
+Paste this before `</body>`. 아래 코드를 `</body>` 바로 앞에 붙여 넣으세요. 설치할 것은 없습니다.
+
+```html
+<script type="module">
+  import { mount } from "https://portable-canvas.vercel.app/src/widget.js";
+  mount();
+</script>
+```
+
+To host the files yourself, copy the `src/` folder of this repository and import `/src/widget.js` from your own site. 직접 올려 쓰려면 이 저장소의 `src` 폴더를 내 사이트에 복사하고 주소만 바꾸세요. Example / 예제: https://portable-canvas.vercel.app/examples/embed.html
+
+## Options and methods
+
 `mount(options)` returns a `PortableCanvas` instance.
 
-Options: `target` (default `document.body`), `key` (default current URL without hash), `mode` (`document` default or `viewport`), `store` (a `DrawingStore` instance), `onStatus(text, detail)`, and `locale`.
+Options: `target` (default `document.body`), `key` (default current URL without hash), `mode` (`document` default or `viewport`), `store` (a `DrawingStore` instance), `onStatus(text, detail)`, `onToggle(enabled)`, `onSaveImage()`, and `locale`.
 
 `locale` is `"ko"` or `"en"`. Without it the widget follows `<html lang>`: Korean pages get Korean controls, all others English.
 
 `onStatus` always receives the English `text`, whatever language is shown. `detail.state` is one of `saved`, `dirty`, `saving`, `load-failed`, `save-failed`, `stroke-limit`, `point-limit` or `settings-failed`. For save failures `detail.reason` is `conflict` or `budget` when the cause is known. Prefer `detail` over matching `text`. After a failure the widget tries again every 5 seconds and reports only the result; it does not retry a `conflict` until the drawing changes.
+
+`onToggle` runs when drawing mode is turned on or off. `onSaveImage` replaces what the toolbar's image button does; without it the button downloads a PNG of the ink only and is labelled that way.
+
+While drawing, the widget covers the page at `z-index: 2147483000`, so links and buttons below it do not react. Give a header that must stay usable a higher `z-index` and its own background, and set `--portable-canvas-inset-top` on `body` to its height so that messages appear below it.
 
 Use a stable page key chosen by the host. Query strings are included by default; fragments are excluded. SPAs must explicitly call and await `setPage(nextKey)` before replacing page content. Internal navigation is not monitored automatically. Independent widgets share storage by default and use optimistic version checks; use a custom database name for separate collections.
 
@@ -31,6 +50,6 @@ Backup format remains version 1. Stroke tools are `pen`, `fountain`, `highlighte
 
 New strokes carry `brushVersion: 2`: pen and highlighter use a constant width, while fountain width responds to pressure and the saved sensitivity. Erasing removes ink. Opacity is composited once per stroke, so a single translucent stroke does not darken at segment joints or self-crossings. Separate strokes can overlap and darken naturally. Saved and restored strokes use the same rendering path.
 
-While drawing, two fingers scroll the page in `document` mode; in pen-only mode one finger does. A second finger that lands more than 250 ms after a stroke began is ignored, so a late palm does not remove ink. A pen ends any finger scrolling that a resting palm started. Straight lines are stored as ordinary two-point strokes.
+While drawing, two fingers scroll the page in `document` mode; while fingers are blocked one finger does. A finger that cannot draw brings up a note with a button to allow it again, until a stylus has been used. A second finger that lands more than 250 ms after a stroke began is ignored, so a late palm does not remove ink. A pen ends any finger scrolling that a resting palm started. Straight lines are stored as ordinary two-point strokes.
 
 Per-tool settings are stored under `portable-canvas-settings.tools` without changing retention settings. Rendering uses three viewport-sized canvases, capped at device pixel ratio 2, rather than page-height bitmaps. Pointer movement updates the current stroke mask and composites it over the committed bitmap; history is replayed only when needed for resize, scroll, restoration or history changes. Replayed modern strokes composite only their clipped bounds.

@@ -144,9 +144,14 @@ export class InkRenderer {
   }
 }
 
-/** Draws only the ink, cropped to it. Returns null for a page without ink. */
-export function renderImage(strokes, { background, ...frameOptions } = {}) {
-  const bounds = inkBounds(strokes);
+/**
+ * Draws only the ink, cropped to it or to the given `bounds`. Returns null for
+ * a page without ink.
+ */
+export function renderImage(
+  strokes,
+  { background, bounds = inkBounds(strokes), ...frameOptions } = {},
+) {
   if (!bounds) return null;
   const frame = imageFrame(bounds, frameOptions);
   const renderer = new InkRenderer(document.createElement("canvas"));

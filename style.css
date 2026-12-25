@@ -121,9 +121,39 @@ summary,
 .primary:hover {
   background: #3d4339;
 }
+/* Both labels keep their room: a narrower button would move the text below it
+   away from the ink. */
+.draw-label {
+  display: grid;
+  text-align: left;
+}
+.draw-label > span {
+  grid-area: 1 / 1;
+}
+:enabled > .draw-label > :last-child,
+:disabled > .draw-label > :first-child {
+  visibility: hidden;
+}
+.primary:disabled {
+  border-color: #c3c7b5;
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
 
-/* Header */
+/* Header and sidebar stay in reach above the drawing surface, whose layer is
+   2147483000, and tell it how much room they take at the top. */
+body {
+  --portable-canvas-inset-top: calc(var(--header) - 4px);
+}
+header,
+aside {
+  z-index: 2147483001;
+}
 header {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -150,13 +180,13 @@ aside #menu-close {
 
 /* Sidebar: a column on wide screens, a top-layer drawer above ink on phones */
 aside {
-  position: absolute;
-  inset: var(--header) auto auto 0;
+  position: fixed;
+  inset: var(--header) auto 0 0;
   display: block;
   width: 272px;
   height: auto;
-  min-height: calc(100dvh - var(--header));
   max-height: none;
+  overflow: auto;
   margin: 0;
   padding: 20px 16px 32px;
   border: 0;
@@ -471,25 +501,50 @@ iframe {
 #web:not([data-frame="ready"]) iframe {
   visibility: hidden;
 }
-#frame-message {
+#frame-problem {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
-  max-width: 34em;
-  margin: auto;
+  justify-items: center;
+  gap: 12px;
   padding: 24px;
-  line-height: 1.7;
+  overflow: auto;
   text-align: center;
+}
+#frame-title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#frame-title:empty {
+  display: none;
+}
+#frame-message {
+  max-width: 28em;
+  font-size: 1.0625rem;
+  line-height: 1.7;
   color: var(--muted);
 }
-[data-frame="ready"] #frame-message {
+.frame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+#web:not([data-frame="blocked"]) .frame-actions {
+  display: none;
+}
+[data-frame="ready"] #frame-problem {
   visibility: hidden;
 }
 
 /* Notice */
 #toast {
-  inset: auto auto 24px 24px;
+  inset: auto auto calc(84px + env(safe-area-inset-bottom, 0px)) 24px;
   max-width: min(440px, calc(100vw - 32px));
   margin: 0;
   padding: 4px 4px 4px 18px;
@@ -555,9 +610,6 @@ iframe {
   .brand {
     font-size: 1.25rem;
   }
-  .wide-only {
-    display: none;
-  }
   #menu {
     display: inline-flex;
   }
@@ -568,7 +620,6 @@ iframe {
     position: fixed;
     inset: 0 0 0 auto;
     width: min(320px, calc(100vw - 48px));
-    min-height: 0;
     height: 100dvh;
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
     overflow: auto;
@@ -605,11 +656,24 @@ iframe {
     flex: 1;
   }
   #toast {
-    inset: auto 16px calc(80px + env(safe-area-inset-bottom, 0px)) 16px;
+    inset: auto 16px calc(84px + env(safe-area-inset-bottom, 0px)) 16px;
     width: auto;
     max-width: none;
   }
   #toast p {
     margin-right: auto;
+  }
+}
+/* On phones the drawing toolbar and the menu hold this button. */
+@media (max-width: 560px) {
+  :root {
+    --header: 60px;
+  }
+  /* The lower header must not move the text away from saved ink. */
+  [data-page] main {
+    padding-top: 60px;
+  }
+  .wide-only {
+    display: none;
   }
 }

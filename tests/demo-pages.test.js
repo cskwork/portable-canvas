@@ -46,6 +46,12 @@ test("known frame problems, sizes and ages are described", () => {
   assert.equal(frameProblem("http://a.b/", live), "insecure");
   assert.equal(frameProblem("http://a.b/", { ...live, secure: false }), null);
   assert.equal(frameProblem("https://a.b/", { ...live, online: false }), "offline");
+  for (const url of ["https://www.naver.com/", "https://naver.com/", "https://m.youtube.com/watch?v=1"]) {
+    assert.equal(frameProblem(url, live), "blocked", url);
+    assert.equal(frameProblem(url, { ...live, force: true }), null, url);
+  }
+  for (const url of ["https://www.youtube.com/embed/abc", "https://ko.dict.naver.com/", "https://naver.com.example.org/"])
+    assert.equal(frameProblem(url, live), null, url);
   assert.deepEqual([12, 2048, 50 * 1024 * 1024].map(formatSize), [
     "12 B",
     "2.0 KB",

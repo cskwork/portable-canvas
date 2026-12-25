@@ -22,6 +22,13 @@ function instance(store) {
     version: 0,
     queue: Promise.resolve(),
     settings: {},
+    panel: { hidden: true },
+    showHint(name) {
+      this.hint = name;
+    },
+    hideHint() {
+      this.hint = null;
+    },
     status(text) {
       this.lastStatus = text;
     },
@@ -304,4 +311,48 @@ test("lifting the pen keeps the width of a light straight line", () => {
     [0, 0, 0.2],
     [60, 0, 0.2],
   ]);
+});
+
+test("a finger that cannot draw is told why until a stylus is used", () => {
+  const c = instance({});
+  Object.assign(c, {
+    enabled: true,
+    mode: "viewport",
+    tool: "pen",
+    settings: { input: "pen", tools: { pen: { width: 4 } } },
+    canvas: { setPointerCapture() {} },
+    renderer: { drawActive() {}, extendActive() {}, commitActive() {} },
+    present() {},
+    changed() {},
+    coords: () => [1, 1, 0.5],
+  });
+  const event = (pointerType) => ({
+    pointerType,
+    pointerId: 1,
+    button: 0,
+    timeStamp: 0,
+    preventDefault() {},
+  });
+  const before = c.strokes.length;
+  c.down(event("touch"));
+  assert.equal(c.strokes.length, before);
+  assert.equal(c.hint, "penOnly");
+  c.down(event("pen"));
+  assert.equal(c.strokes.length, before + 1);
+  assert.equal(c.hint, null);
+  c.active = null;
+  c.down(event("touch")); // A palm beside a working stylus needs no advice.
+  assert.equal(c.hint, null);
+});
+
+test("the image button uses the host's page image when there is one", async () => {
+  const c = instance({});
+  let calls = 0;
+  c.onSaveImage = () => calls++;
+  await c.saveImage();
+  assert.equal(calls, 1);
+  c.onSaveImage = undefined;
+  c.toImage = async () => null;
+  await c.saveImage();
+  assert.equal(c.hint, "noInk");
 });

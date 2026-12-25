@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/src/(.*)",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {

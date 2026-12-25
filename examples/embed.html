@@ -1,32 +1,105 @@
 <!doctype html>
-<html lang="en">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Embedding Portable Canvas</title
-  ><style>
-    body {
-      max-width: 720px;
-      margin: 80px auto;
-      padding: 24px;
-      font: 20px/1.7 Georgia;
-      background: #faf7ee;
-      color: #30392c;
-    }
-    section {
-      min-height: 110vh;
-    }
-  </style>
-  <section>
-    <h1>A page with a margin</h1>
-    <p>
-      Tap the floating pen and draw here. Scroll down to see the ink remain
-      anchored to this document.
-    </p>
-  </section>
-  <section>
-    <h2>Another thought</h2>
-    <p>This is still the same page, with the same saved drawing.</p>
-  </section>
-  <script type="module" src="embed.js"></script>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>내 페이지에 넣은 예제 | Portable Canvas</title>
+    <meta name="theme-color" content="#f7f5ee" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../landing.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="../" aria-label="Portable Canvas 홈"
+        ><img src="../logo.svg" width="32" height="32" alt="" />
+        Portable Canvas</a
+      >
+      <nav aria-label="주요 링크">
+        <a class="nav-link" href="../#embed">설명으로 돌아가기</a>
+      </nav>
+    </header>
+    <main class="example">
+      <h1>여백이 있는 페이지</h1>
+      <p class="lead">
+        평범한 글 페이지에 Portable Canvas를 넣은 예제입니다. 이 문장에 밑줄을
+        긋고 아래로 내려 보세요. 그림이 글을 따라 움직이고, 새로고침해도 그대로
+        남습니다.
+      </p>
+      <button id="draw" class="button primary" type="button">
+        여기에 그려 보기
+      </button>
+
+      <h2>이렇게 만들었습니다</h2>
+      <p>
+        아래 코드를 HTML 파일로 저장해서 열면 같은 방식으로 작동합니다. 이미
+        있는 페이지라면 <code>&lt;script&gt;</code> 부분만
+        <code>&lt;/body&gt;</code> 앞에 붙이세요.
+      </p>
+      <div class="code">
+          <div class="code-bar">
+            <span>예제.html</span>
+            <button type="button" class="copy" aria-label="예제 코드 복사">복사</button>
+          </div>
+        <pre><code>&lt;!doctype html&gt;
+&lt;html lang="ko"&gt;
+  &lt;head&gt;
+    &lt;meta charset="utf-8"&gt;
+    &lt;meta name="viewport" content="width=device-width"&gt;
+    &lt;title&gt;여백이 있는 페이지&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h1&gt;여백이 있는 페이지&lt;/h1&gt;
+    &lt;p&gt;펜을 누르고 이 문장에 밑줄을 그어 보세요.&lt;/p&gt;
+
+    &lt;script type="module"&gt;
+      import { mount } from
+        "https://portable-canvas.vercel.app/src/widget.js";
+      mount({ key: "my-first-page" });
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        <p class="copy-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <h2>자주 쓰는 설정</h2>
+      <dl class="options">
+        <div>
+          <dt><code>key</code></dt>
+          <dd>
+            그림을 구분하는 이름입니다. 정하지 않으면 페이지 주소를 씁니다.
+          </dd>
+        </div>
+        <div>
+          <dt><code>locale</code></dt>
+          <dd>
+            버튼의 언어입니다. <code>"ko"</code> 또는 <code>"en"</code>이고,
+            정하지 않으면 페이지의 <code>lang</code>을 따릅니다.
+          </dd>
+        </div>
+        <div>
+          <dt><code>onToggle</code></dt>
+          <dd>그리기가 켜지거나 꺼질 때 부를 함수입니다.</dd>
+        </div>
+        <div>
+          <dt><code>onSaveImage</code></dt>
+          <dd>
+            이미지 저장 버튼이 할 일입니다. 정하지 않으면 필기만 PNG로
+            저장합니다.
+          </dd>
+        </div>
+      </dl>
+      <div class="actions back">
+        <a class="button quiet" href="../#embed">설명으로 돌아가기</a>
+        <a
+          class="button quiet"
+          href="https://github.com/cskwork/portable-canvas/blob/main/API.md"
+          target="_blank"
+          rel="noopener"
+          >전체 설정 보기 (GitHub, 새 탭)</a
+        >
+      </div>
+    </main>
+    <script type="module" src="embed.js"></script>
+    <script type="module" src="../landing.js"></script>
+  </body>
 </html>
